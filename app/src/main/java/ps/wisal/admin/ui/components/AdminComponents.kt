@@ -56,8 +56,11 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -79,6 +82,39 @@ import ps.wisal.admin.core.ServiceFlag
 import ps.wisal.admin.ui.theme.Spacing
 import ps.wisal.admin.ui.theme.Tone
 import ps.wisal.admin.ui.theme.toneColor
+
+/** Folded-map outline for the map tab; the same weight as the other outlined icons. */
+val MapIcon: ImageVector by lazy {
+    ImageVector.Builder(
+        name = "Map",
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = 24f,
+        viewportHeight = 24f,
+    ).apply {
+        path(
+            fill = null,
+            stroke = SolidColor(Color.Black),
+            strokeLineWidth = 1.8f,
+            strokeLineCap = StrokeCap.Round,
+            strokeLineJoin = StrokeJoin.Round,
+        ) {
+            moveTo(9f, 4f)
+            lineTo(3f, 6f)
+            lineTo(3f, 20f)
+            lineTo(9f, 18f)
+            lineTo(15f, 20f)
+            lineTo(21f, 18f)
+            lineTo(21f, 4f)
+            lineTo(15f, 6f)
+            close()
+            moveTo(9f, 4f)
+            lineTo(9f, 18f)
+            moveTo(15f, 6f)
+            lineTo(15f, 20f)
+        }
+    }.build()
+}
 
 /** Wisal arc and clay dot: the one signature mark, used at two sizes. */
 @Composable
@@ -530,6 +566,12 @@ fun AdminBottomBar(
                 icon = Icons.Outlined.Place,
                 selected = selected == AdminTab.REVIEW,
                 onClick = { onSelect(AdminTab.REVIEW) },
+            )
+            BottomItem(
+                label = "الخريطة",
+                icon = MapIcon,
+                selected = selected == AdminTab.MAP,
+                onClick = { onSelect(AdminTab.MAP) },
             )
             BottomItem(
                 label = "البلاغات",

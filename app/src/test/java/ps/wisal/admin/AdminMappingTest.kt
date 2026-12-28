@@ -109,7 +109,7 @@ class AdminMappingTest {
         assertEquals("الرمال · شارع عمر المختار", place.locationLine)
         assertEquals(34.4512, place.longitude!!, 0.00001)
         assertEquals(31.5125, place.latitude!!, 0.00001)
-        assertEquals("31.5125, 34.4512", place.coordinateText)
+        assertEquals("\u206631.5125، 34.4512\u2069", place.coordinateText)
         assertEquals(3, place.availableServices.size)
         assertFalse(place.services.first { it.key == "charging" }.available!!)
         assertEquals("سارة", place.suggestedBy)

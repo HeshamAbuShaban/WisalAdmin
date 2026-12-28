@@ -15,7 +15,7 @@ import ps.wisal.admin.core.PendingPlace
 import ps.wisal.admin.core.Session
 import ps.wisal.admin.core.SessionStore
 
-enum class AdminTab { REVIEW, REPORTS, AUDIT }
+enum class AdminTab { REVIEW, MAP, REPORTS, AUDIT }
 
 enum class ActionKind(val title: String) {
     APPROVE_PLACE("اعتماد المكان ونشره"),
@@ -63,6 +63,9 @@ data class AdminUiState(
     val tab: AdminTab = AdminTab.REVIEW,
     val pending: ListState<PendingPlace> = ListState(),
     val selectedPlace: PendingPlace? = null,
+    val nearbyPublished: List<PendingPlace> = emptyList(),
+    val nearbyLoading: Boolean = false,
+    val nearbyError: String? = null,
     val reportFilter: ReportStatus = ReportStatus.PENDING,
     val reportLists: Map<ReportStatus, ListState<ReportItem>> = emptyMap(),
     val selectedReport: ReportItem? = null,
@@ -189,7 +192,7 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
         if (state.tab == tab) return
         update { it.copy(tab = tab) }
         when (tab) {
-            AdminTab.REVIEW -> if (!state.pending.loaded && !state.pending.loading) refreshReview()
+            AdminTab.REVIEW, AdminTab.MAP -> if (!state.pending.loaded && !state.pending.loading) refreshReview()
             AdminTab.REPORTS -> {
                 val current = state.reportLists[state.reportFilter]
                 if (current == null || (!current.loaded && !current.loading)) refreshReports(state.reportFilter)
@@ -249,9 +252,61 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun selectPlace(place: PendingPlace) = update { it.copy(selectedPlace = place) }
+    fun selectPlace(place: PendingPlace) {
+        update {
+            it.copy(
+                selectedPlace = place,
+                nearbyPublished = emptyList(),
+                nearbyLoading = false,
+                nearbyError = null,
+            )
+        }
+        loadNearbyPublished(place)
+    }
 
-    fun closePlace() = update { it.copy(selectedPlace = null) }
+    fun closePlace() {
+        update {
+            it.copy(
+                selectedPlace = null,
+                nearbyPublished = emptyList(),
+                nearbyLoading = false,
+                nearbyError = null,
+            )
+        }
+    }
+
+    fun retryNearby() {
+        state.selectedPlace?.let { loadNearbyPublished(it) }
+    }
+
+    private fun loadNearbyPublished(place: PendingPlace) {
+        val latitude = place.latitude
+        val longitude = place.longitude
+        if (latitude == null || longitude == null) {
+            update { it.copy(nearbyPublished = emptyList(), nearbyLoading = false, nearbyError = null) }
+            return
+        }
+        update { it.copy(nearbyPublished = emptyList(), nearbyLoading = true, nearbyError = null) }
+        viewModelScope.launch {
+            try {
+                val places = api.nearbyPlaces(latitude, longitude)
+                if (state.selectedPlace?.id != place.id) return@launch
+                update { it.copy(nearbyPublished = places, nearbyLoading = false, nearbyError = null) }
+            } catch (e: Exception) {
+                if (e is AdminSessionExpiredException) {
+                    forceLogout(e.message)
+                    return@launch
+                }
+                if (state.selectedPlace?.id != place.id) return@launch
+                update {
+                    it.copy(
+                        nearbyLoading = false,
+                        nearbyError = "تعذّر جلب الأماكن المنشورة القريبة. تحقق من الاتصال وأعد المحاولة.",
+                    )
+                }
+            }
+        }
+    }
 
     // --- Reports -------------------------------------------------------------
 
@@ -388,6 +443,9 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
                         actionNote = "",
                         actionBusy = false,
                         selectedPlace = if (action.isPlace) null else st.selectedPlace,
+                        nearbyPublished = if (action.isPlace) emptyList() else st.nearbyPublished,
+                        nearbyLoading = if (action.isPlace) false else st.nearbyLoading,
+                        nearbyError = if (action.isPlace) null else st.nearbyError,
                         selectedReport = if (!action.isPlace) null else st.selectedReport,
                         pending = newPending,
                         reportLists = newReports,

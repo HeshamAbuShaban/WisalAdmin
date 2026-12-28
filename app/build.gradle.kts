@@ -26,6 +26,18 @@ fun String.asBuildConfigString(): String =
 val apiBaseUrl = configValue("WISAL_ADMIN_API_BASE_URL", "https://wisal.midad.xyz/api/v1/")
     .let { if (it.endsWith("/")) it else "$it/" }
 
+// Optional release signing: set these keys in local.properties or the
+// environment. When they are absent, assembleRelease still builds an unsigned
+// APK so R8 and resource shrinking can be checked without a keystore.
+val releaseStoreFile = configValue("WISAL_ADMIN_RELEASE_STORE_FILE", "")
+val releaseStorePassword = configValue("WISAL_ADMIN_RELEASE_STORE_PASSWORD", "")
+val releaseKeyAlias = configValue("WISAL_ADMIN_RELEASE_KEY_ALIAS", "")
+val releaseKeyPassword = configValue("WISAL_ADMIN_RELEASE_KEY_PASSWORD", "")
+val hasReleaseSigning = releaseStoreFile.isNotBlank() &&
+    releaseStorePassword.isNotBlank() &&
+    releaseKeyAlias.isNotBlank() &&
+    releaseKeyPassword.isNotBlank()
+
 android {
     namespace = "ps.wisal.admin"
     compileSdk = 36
@@ -34,13 +46,24 @@ android {
         applicationId = "ps.wisal.admin"
         minSdk = 24
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables { useSupportLibrary = true }
 
         buildConfigField("String", "WISAL_ADMIN_API_BASE_URL", apiBaseUrl.asBuildConfigString())
+    }
+
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = rootProject.file(releaseStoreFile)
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
     }
 
     buildTypes {
@@ -51,6 +74,9 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
+            }
         }
     }
 
@@ -70,7 +96,24 @@ android {
         buildConfig = true
     }
 
+    // One APK per CPU architecture instead of one universal APK. MapLibre ships
+    // a ~11 MB native library per ABI, so a universal APK carries all four
+    // copies. With splits each phone downloads only the copy it runs.
+    splits {
+        abi {
+            isEnable = true
+            reset()
+            include("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
+            isUniversalApk = false
+        }
+    }
+
     packaging {
+        // Native libraries stay inside the APK and are mapped from it, so the
+        // installer does not copy them into app storage a second time.
+        jniLibs {
+            useLegacyPackaging = false
+        }
         resources {
             excludes += setOf(
                 "/META-INF/{AL2.0,LGPL2.1}",
@@ -101,6 +144,10 @@ dependencies {
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("com.google.code.gson:gson:2.11.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
+
+    // Open-source vector map (BSD-2-Clause, no Google Play Services, no API key),
+    // the same map the Wisal community app uses.
+    implementation("org.maplibre.gl:android-sdk-opengl:13.8.0")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.9.0")

@@ -1,0 +1,119 @@
+name: Android CI
+
+on:
+  push:
+    branches: ["main", "feat/**", "fix/**"]
+    tags: ["v*"]
+  pull_request:
+    branches: ["main"]
+  workflow_dispatch:
+
+concurrency:
+  group: wisal-admin-android-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools platforms;android-36'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Unit tests and per-ABI debug APKs
+        run: |
+          chmod +x gradlew
+          ./gradlew testDebugUnitTest assembleDebug --console=plain
+
+      - name: Upload debug APKs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wisal-admin-debug-apks
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Upload test reports
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wisal-admin-unit-test-reports
+          path: app/build/reports/tests/testDebugUnitTest/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    needs: build
+    if: >-
+      github.event_name != 'pull_request' &&
+      (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download debug APKs
+        uses: actions/download-artifact@v4
+        with:
+          name: wisal-admin-debug-apks
+          path: apks
+
+      - name: Checksums
+        run: |
+          cd apks
+          sha256sum *.apk > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          NOTES="$(mktemp)"
+          cat > "$NOTES" <<'EOF'
+          ## Wisal Admin Android APKs
+
+          The app has one native map library per phone CPU, so each APK carries only
+          one copy. Pick the file that matches your phone:
+
+          | File | Phone |
+          |---|---|
+          | `app-arm64-v8a-debug.apk` | Most modern phones (64-bit ARM) |
+          | `app-armeabi-v7a-debug.apk` | Older 32-bit phones |
+          | `app-x86_64-debug.apk` / `app-x86-debug.apk` | Emulators |
+
+          Install an APK on the phone (allow install from this source when asked).
+          Builds here are debug builds: they install as they are, and the demo key
+          signs them. The API address is `https://wisal.midad.xyz/api/v1/`; sign in
+          with a moderator or admin account.
+
+          `SHA256SUMS.txt` lists the checksum of every APK.
+          EOF
+          gh release create "$TAG" \
+            --repo "$GH_REPO" \
+            --title "Wisal Admin $TAG — APKs per phone CPU" \
+            --notes-file "$NOTES" \
+            apks/*.apk \
+            apks/SHA256SUMS.txt

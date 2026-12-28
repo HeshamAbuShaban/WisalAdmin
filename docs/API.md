@@ -18,6 +18,9 @@
   - شكل المكان: `id, name, category, description, location {type:"Point", coordinates:[lng,lat]}, address {area, landmark, details}, services {internet, electricity, charging, workspace}, contact {phone, website}, suggestedBy {displayName}, photos[], createdAt, moderationStatus`
 - `POST /api/v1/admin/places/{id}/approve` — `{reason?}` (لا يمكن اعتماد مكان اقترحه المشرف نفسه: 403)
 - `POST /api/v1/admin/places/{id}/reject` — `{reason}` إلزامي
+- `GET /api/v1/places?latitude=<lat>&longitude=<lng>&radiusMeters=150&limit=10`
+  - بحث المستخدم العام، يُستخدم للقراءة فقط في تفاصيل المكان المعلّق للتحذير إن كان قريباً (≤150 م) من مكان منشور.
+  - الاستجابة: `data.items[]` بشكل قريب من شكل المكان أعلاه؛ التحليل عبر `parsePendingPlace` الدفاعي.
 
 ## البلاغات
 
@@ -43,4 +46,5 @@
 ## ملاحظات
 
 - لا يستخدم التطبيق أي `service key` أو بيانات اعتماد ثابتة.
-- النقاط التالية من الكتالوج غير مستخدمة في هذه النسخة: `PATCH admin/places/{id}/visibility`، `PATCH admin/reviews/{id}/moderate`، `PATCH admin/status-reports/{id}/moderate`، `PATCH admin/users/{id}/role`، ومسارات المستخدم العامة.
+- النقاط التالية من الكتالوج غير مستخدمة في هذه النسخة: `PATCH admin/places/{id}/visibility`، `PATCH admin/reviews/{id}/moderate`، `PATCH admin/status-reports/{id}/moderate`، `PATCH admin/users/{id}/role`، وبقية مسارات المستخدم العامة.
+- الخريطة تستخدم خرائط OpenFreeMap عبر MapLibre (بلا مفتاح)؛ لا علاقة لها بواجهة البرمجة.

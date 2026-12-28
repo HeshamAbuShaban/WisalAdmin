@@ -36,8 +36,10 @@ import androidx.core.view.WindowCompat
 import java.net.URI
 import ps.wisal.admin.ui.components.AccountSheetContent
 import ps.wisal.admin.ui.components.AdminBottomBar
+import ps.wisal.admin.core.GeoRules
 import ps.wisal.admin.ui.screens.AuditScreen
 import ps.wisal.admin.ui.screens.LoginScreen
+import ps.wisal.admin.ui.screens.MapScreen
 import ps.wisal.admin.ui.screens.PlaceDetailScreen
 import ps.wisal.admin.ui.screens.ReportDetailScreen
 import ps.wisal.admin.ui.screens.ReportsScreen
@@ -97,12 +99,21 @@ fun AdminApp(vm: AdminViewModel) {
                 onLogin = vm::login,
             )
 
-            state.selectedPlace != null -> PlaceDetailScreen(
-                place = state.selectedPlace!!,
-                onBack = vm::closePlace,
-                onApprove = { vm.openAction(ActionKind.APPROVE_PLACE, place = state.selectedPlace) },
-                onReject = { vm.openAction(ActionKind.REJECT_PLACE, place = state.selectedPlace) },
-            )
+            state.selectedPlace != null -> {
+                val place = state.selectedPlace!!
+                PlaceDetailScreen(
+                    place = place,
+                    nearbyPending = GeoRules.pendingNear(place, state.pending.items),
+                    nearbyPublished = GeoRules.publishedNear(place, state.nearbyPublished),
+                    nearbyLoading = state.nearbyLoading,
+                    nearbyError = state.nearbyError,
+                    onRetryNearby = vm::retryNearby,
+                    onOpenPlace = vm::selectPlace,
+                    onBack = vm::closePlace,
+                    onApprove = { vm.openAction(ActionKind.APPROVE_PLACE, place = state.selectedPlace) },
+                    onReject = { vm.openAction(ActionKind.REJECT_PLACE, place = state.selectedPlace) },
+                )
+            }
 
             state.selectedReport != null -> ReportDetailScreen(
                 report = state.selectedReport!!,
@@ -124,6 +135,16 @@ fun AdminApp(vm: AdminViewModel) {
                             hasMore = state.pending.hasMore,
                             onRefresh = vm::refreshReview,
                             onLoadMore = vm::loadMoreReview,
+                            onOpenPlace = vm::selectPlace,
+                            onAccount = { accountOpen = true },
+                        )
+                        AdminTab.MAP -> MapScreen(
+                            user = session.user,
+                            items = state.pending.items,
+                            loading = state.pending.loading,
+                            refreshing = state.pending.refreshing || state.pending.loadingMore,
+                            error = state.pending.error,
+                            onRefresh = vm::refreshReview,
                             onOpenPlace = vm::selectPlace,
                             onAccount = { accountOpen = true },
                         )

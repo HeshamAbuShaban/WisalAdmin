@@ -27,6 +27,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -36,6 +37,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import ps.wisal.admin.core.AdminUser
+import ps.wisal.admin.core.GeoRules
+import ps.wisal.admin.core.NearbyPending
 import ps.wisal.admin.core.PendingPlace
 import ps.wisal.admin.core.TimeText
 import ps.wisal.admin.ui.components.EmptyState
@@ -44,6 +47,8 @@ import ps.wisal.admin.ui.components.QuietChip
 import ps.wisal.admin.ui.components.ScreenHeader
 import ps.wisal.admin.ui.components.SkeletonList
 import ps.wisal.admin.ui.components.SoftCard
+import ps.wisal.admin.ui.components.ToneBadge
+import ps.wisal.admin.ui.theme.Tone
 
 @Composable
 fun ReviewScreen(
@@ -60,10 +65,14 @@ fun ReviewScreen(
     onAccount: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
+    val overlaps = remember(items) { GeoRules.overlaps(items) }
     val countLine = when {
         loading && items.isEmpty() -> "جارٍ تحميل الأماكن المقترحة"
         items.isEmpty() -> "لا أماكن بانتظار المراجعة"
-        else -> "${items.size} ${if (items.size == 1) "مكان" else "أماكن"} بانتظار قرارك"
+        else -> buildString {
+            append("${items.size} ${if (items.size == 1) "مكان" else "أماكن"} بانتظار قرارك")
+            if (overlaps.isNotEmpty()) append(" · ${overlaps.size} تكرار محتمل")
+        }
     }
     LazyColumn(
         modifier = modifier
@@ -109,7 +118,11 @@ fun ReviewScreen(
             }
             else -> {
                 items(items = items, key = { it.id }) { place ->
-                    PlaceQueueCard(place = place, onClick = { onOpenPlace(place) })
+                    PlaceQueueCard(
+                        place = place,
+                        nearby = overlaps[place.id].orEmpty(),
+                        onClick = { onOpenPlace(place) },
+                    )
                 }
                 if (hasMore) {
                     item(key = "load-more") {
@@ -135,6 +148,7 @@ fun ReviewScreen(
 @Composable
 private fun PlaceQueueCard(
     place: PendingPlace,
+    nearby: List<NearbyPending>,
     onClick: () -> Unit,
 ) {
     val description = buildString {
@@ -202,6 +216,22 @@ private fun PlaceQueueCard(
                     }
                     Spacer(Modifier.height(6.dp))
                     QuietChip(text = place.categoryLabel)
+                }
+            }
+            if (nearby.isNotEmpty()) {
+                Spacer(Modifier.height(12.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    ToneBadge(label = "تكرار محتمل", tone = Tone.AMBER)
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = GeoRules.nearbyLine(nearby.first().place.name, nearby.first().distanceMeters) +
+                            if (nearby.size > 1) " و${nearby.size - 1} ${if (nearby.size - 1 == 1) "مكان آخر" else "أماكن أخرى"}" else "",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
                 }
             }
             if (place.availableServices.isNotEmpty() || place.photoCount > 0) {

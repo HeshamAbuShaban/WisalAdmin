@@ -1,6 +1,8 @@
 package ps.wisal.admin.ui.screens
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,18 +18,29 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import ps.wisal.admin.core.GeoRules
+import ps.wisal.admin.core.NearbyPending
+import ps.wisal.admin.core.NearbyPublished
 import ps.wisal.admin.core.PendingPlace
 import ps.wisal.admin.core.ReportItem
 import ps.wisal.admin.core.ReportStatus
@@ -45,6 +58,12 @@ import ps.wisal.admin.ui.theme.Tone
 @Composable
 fun PlaceDetailScreen(
     place: PendingPlace,
+    nearbyPending: List<NearbyPending> = emptyList(),
+    nearbyPublished: List<NearbyPublished> = emptyList(),
+    nearbyLoading: Boolean = false,
+    nearbyError: String? = null,
+    onRetryNearby: () -> Unit = {},
+    onOpenPlace: (PendingPlace) -> Unit = {},
     onBack: () -> Unit,
     onApprove: () -> Unit,
     onReject: () -> Unit,
@@ -90,6 +109,19 @@ fun PlaceDetailScreen(
                     )
                 }
                 Spacer(Modifier.height(20.dp))
+
+                if (nearbyPending.isNotEmpty() || nearbyPublished.isNotEmpty() || nearbyLoading || nearbyError != null) {
+                    NearbyCard(
+                        place = place,
+                        nearbyPending = nearbyPending,
+                        nearbyPublished = nearbyPublished,
+                        nearbyLoading = nearbyLoading,
+                        nearbyError = nearbyError,
+                        onRetry = onRetryNearby,
+                        onOpenPlace = onOpenPlace,
+                    )
+                    Spacer(Modifier.height(14.dp))
+                }
 
                 SoftCard {
                     Column(modifier = Modifier.padding(horizontal = 18.dp, vertical = 14.dp)) {
@@ -257,6 +289,214 @@ fun ReportDetailScreen(
                     )
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun NearbyCard(
+    place: PendingPlace,
+    nearbyPending: List<NearbyPending>,
+    nearbyPublished: List<NearbyPublished>,
+    nearbyLoading: Boolean,
+    nearbyError: String?,
+    onRetry: () -> Unit,
+    onOpenPlace: (PendingPlace) -> Unit,
+) {
+    SoftCard {
+        Column(modifier = Modifier.padding(horizontal = 18.dp, vertical = 14.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                ToneBadge(label = "تكرار محتمل", tone = Tone.AMBER)
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = "اقتراحات خلال 100 م · أماكن منشورة خلال 150 م",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            if (nearbyPending.isNotEmpty() || nearbyPublished.isNotEmpty()) {
+                Spacer(Modifier.height(10.dp))
+                LocationSketch(
+                    place = place,
+                    pending = nearbyPending,
+                    published = nearbyPublished,
+                )
+                Spacer(Modifier.height(6.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    SketchLegend(color = MaterialTheme.colorScheme.onSurface, label = "هذا المكان")
+                    SketchLegend(color = MaterialTheme.colorScheme.primary, label = "منشور قريب")
+                    SketchLegend(color = MaterialTheme.colorScheme.secondary, label = "اقتراح قريب")
+                }
+            }
+            if (nearbyLoading) {
+                Spacer(Modifier.height(10.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(14.dp),
+                        strokeWidth = 2.dp,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = "جارٍ التحقق من الأماكن المنشورة القريبة…",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            if (nearbyError != null) {
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    text = nearbyError,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                )
+                TextButton(onClick = onRetry) {
+                    Text("إعادة المحاولة")
+                }
+            }
+            nearbyPublished.forEach { item ->
+                // Published places are read-only here: no approve/reject actions.
+                NearbyRow(
+                    place = item.place,
+                    note = "منشور · ${GeoRules.distanceText(item.distanceMeters)}",
+                    tint = MaterialTheme.colorScheme.primary,
+                    onOpen = null,
+                )
+            }
+            nearbyPending.forEach { item ->
+                NearbyRow(
+                    place = item.place,
+                    note = "بانتظار المراجعة · ${GeoRules.distanceText(item.distanceMeters)}",
+                    tint = MaterialTheme.colorScheme.secondary,
+                    onOpen = { onOpenPlace(item.place) },
+                )
+            }
+            if (nearbyPublished.isEmpty() && nearbyPending.isEmpty() && !nearbyLoading && nearbyError == null) {
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = "لا توجد أماكن أخرى ضمن نطاق الفحص.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+/** A small no-map sketch: 100 m ring, the reviewed place, and nearby dots. */
+@Composable
+private fun LocationSketch(
+    place: PendingPlace,
+    pending: List<NearbyPending>,
+    published: List<NearbyPublished>,
+    modifier: Modifier = Modifier,
+) {
+    val centerLat = place.latitude ?: return
+    val centerLng = place.longitude ?: return
+    val ringColor = MaterialTheme.colorScheme.outline
+    val centerColor = MaterialTheme.colorScheme.onSurface
+    val publishedColor = MaterialTheme.colorScheme.primary
+    val pendingColor = MaterialTheme.colorScheme.secondary
+    val ringRadius = GeoRules.DUPLICATE_RADIUS_METERS
+    val maxDistance = maxOf(
+        ringRadius,
+        pending.maxOfOrNull { it.distanceMeters } ?: 0.0,
+        published.maxOfOrNull { it.distanceMeters } ?: 0.0,
+    )
+    Canvas(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(150.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerLow),
+    ) {
+        val cx = size.width / 2f
+        val cy = size.height / 2f
+        val usable = minOf(size.width, size.height) / 2f - 14.dp.toPx()
+        val scale = usable / maxDistance.toFloat()
+        drawCircle(
+            color = ringColor.copy(alpha = 0.7f),
+            radius = (ringRadius * scale).toFloat(),
+            center = Offset(cx, cy),
+            style = Stroke(width = 1.5.dp.toPx()),
+        )
+        fun dot(lat: Double?, lng: Double?, color: Color, radiusDp: Float) {
+            if (lat == null || lng == null) return
+            val offset = GeoRules.offsetMeters(centerLat, centerLng, lat, lng)
+            val x = (cx + offset.eastMeters.toFloat() * scale).coerceIn(10.dp.toPx(), size.width - 10.dp.toPx())
+            val y = (cy - offset.northMeters.toFloat() * scale).coerceIn(10.dp.toPx(), size.height - 10.dp.toPx())
+            drawCircle(color = color, radius = radiusDp.dp.toPx(), center = Offset(x, y))
+        }
+        published.forEach { item -> dot(item.place.latitude, item.place.longitude, publishedColor, 5f) }
+        pending.forEach { item -> dot(item.place.latitude, item.place.longitude, pendingColor, 5f) }
+        drawCircle(color = centerColor, radius = 6.dp.toPx(), center = Offset(cx, cy))
+        drawCircle(color = Color.White, radius = 2.5.dp.toPx(), center = Offset(cx, cy))
+    }
+}
+
+@Composable
+private fun SketchLegend(color: Color, label: String) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(
+            modifier = Modifier
+                .size(8.dp)
+                .clip(CircleShape)
+                .background(color),
+        )
+        Spacer(Modifier.width(5.dp))
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun NearbyRow(
+    place: PendingPlace,
+    note: String,
+    tint: Color,
+    onOpen: (() -> Unit)?,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .then(if (onOpen != null) Modifier.clickable(role = Role.Button, onClick = onOpen) else Modifier)
+            .padding(horizontal = 4.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(8.dp)
+                .clip(CircleShape)
+                .background(tint),
+        )
+        Spacer(Modifier.width(10.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = place.name,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = note,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        if (onOpen != null) {
+            Text(
+                text = "عرض",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.primary,
+            )
         }
     }
 }

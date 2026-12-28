@@ -105,6 +105,29 @@ class AdminApi(
         )
     }
 
+    /**
+     * Published places around a pending suggestion, via the public places
+     * search (read-only). Used to warn the reviewer about an overlap with the
+     * live map before approving.
+     */
+    suspend fun nearbyPlaces(
+        latitude: Double,
+        longitude: Double,
+        radiusMeters: Double = GeoRules.PUBLISHED_RADIUS_METERS,
+    ): List<PendingPlace> {
+        val url = baseUrl.toHttpUrl().newBuilder()
+            .addPathSegments("places")
+            .addQueryParameter("latitude", String.format(java.util.Locale.US, "%.6f", latitude))
+            .addQueryParameter("longitude", String.format(java.util.Locale.US, "%.6f", longitude))
+            .addQueryParameter("radiusMeters", radiusMeters.toInt().toString())
+            .addQueryParameter("limit", "10")
+            .build()
+        val data = send("GET", url.toString(), authenticated = true)
+        return data.arrOrNull("items")?.mapNotNull { element ->
+            element.takeIf { it.isJsonObject }?.let { parsePendingPlace(it.asJsonObject) }
+        }.orEmpty()
+    }
+
     suspend fun reports(status: ReportStatus): List<ReportItem> {
         val url = baseUrl.toHttpUrl().newBuilder()
             .addPathSegments("admin/reports")

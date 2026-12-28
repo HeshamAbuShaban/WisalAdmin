@@ -84,7 +84,7 @@ data class PendingPlace(
 
     val coordinateText: String?
         get() = if (latitude != null && longitude != null) {
-            String.format(java.util.Locale.US, "%.4f, %.4f", latitude, longitude)
+            GeoRules.formatCoordinates(latitude, longitude)
         } else null
 
     val availableServices: List<ServiceFlag>
