@@ -36,7 +36,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
@@ -318,8 +317,12 @@ fun PrimaryButton(
     }
 }
 
+/**
+ * Secondary action: filled with the next surface tone and no stroke in either
+ * theme, so a quiet action never reads as a bordered box next to a primary one.
+ */
 @Composable
-fun QuietOutlinedButton(
+fun QuietButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -327,13 +330,17 @@ fun QuietOutlinedButton(
     color: Color = MaterialTheme.colorScheme.onSurface,
     icon: ImageVector? = null,
 ) {
-    OutlinedButton(
+    Button(
         onClick = onClick,
         enabled = enabled,
         modifier = modifier.heightIn(min = 52.dp),
         shape = RoundedCornerShape(14.dp),
-        colors = ButtonDefaults.outlinedButtonColors(contentColor = color),
-        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            contentColor = color,
+            disabledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+            disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        ),
         contentPadding = ButtonDefaults.ContentPadding,
     ) {
         if (icon != null) {
@@ -409,14 +416,14 @@ fun AdminTextField(
                 }
             } else null,
             colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = MaterialTheme.colorScheme.primary,
+                focusedBorderColor = Color.Transparent,
                 unfocusedBorderColor = Color.Transparent,
                 disabledBorderColor = Color.Transparent,
                 errorBorderColor = MaterialTheme.colorScheme.error,
-                focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                errorContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                disabledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                errorContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                 cursorColor = MaterialTheme.colorScheme.primary,
                 focusedTextColor = MaterialTheme.colorScheme.onSurface,
                 unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
@@ -759,7 +766,7 @@ fun EmptyState(
         )
         if (actionLabel != null && onAction != null) {
             Spacer(Modifier.height(16.dp))
-            QuietOutlinedButton(text = actionLabel, onClick = onAction)
+            QuietButton(text = actionLabel, onClick = onAction)
         }
     }
 }
@@ -892,7 +899,7 @@ fun AccountSheetContent(
             InfoRow(label = "الخادم", value = apiHost)
             InfoRow(label = "الصلاحية", value = if (user.role.canModerate) "مراجعة الأماكن والبلاغات" else "قراءة فقط")
         }
-        QuietOutlinedButton(
+        QuietButton(
             text = "تسجيل الخروج",
             onClick = onLogout,
             modifier = Modifier.fillMaxWidth(),

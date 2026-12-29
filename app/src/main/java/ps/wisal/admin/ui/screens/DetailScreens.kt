@@ -49,7 +49,7 @@ import ps.wisal.admin.ui.components.BackRow
 import ps.wisal.admin.ui.components.InfoRow
 import ps.wisal.admin.ui.components.PrimaryButton
 import ps.wisal.admin.ui.components.QuietChip
-import ps.wisal.admin.ui.components.QuietOutlinedButton
+import ps.wisal.admin.ui.components.QuietButton
 import ps.wisal.admin.ui.components.ServiceTile
 import ps.wisal.admin.ui.components.SoftCard
 import ps.wisal.admin.ui.components.ToneBadge
@@ -177,7 +177,7 @@ fun PlaceDetailScreen(
                     onClick = onApprove,
                     modifier = Modifier.weight(1f),
                 )
-                QuietOutlinedButton(
+                QuietButton(
                     text = "رفض",
                     onClick = onReject,
                     modifier = Modifier.weight(1f),
@@ -282,7 +282,7 @@ fun ReportDetailScreen(
                         onClick = onResolve,
                         modifier = Modifier.weight(1f),
                     )
-                    QuietOutlinedButton(
+                    QuietButton(
                         text = "تجاهل",
                         onClick = onDismiss,
                         modifier = Modifier.weight(1f),

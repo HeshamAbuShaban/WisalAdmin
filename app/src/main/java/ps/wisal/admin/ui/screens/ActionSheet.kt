@@ -33,7 +33,7 @@ import ps.wisal.admin.ActionRequest
 import ps.wisal.admin.ui.components.AdminTextField
 import ps.wisal.admin.ui.components.ErrorNotice
 import ps.wisal.admin.ui.components.PrimaryButton
-import ps.wisal.admin.ui.components.QuietOutlinedButton
+import ps.wisal.admin.ui.components.QuietButton
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -154,7 +154,7 @@ fun AdminActionSheet(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                QuietOutlinedButton(
+                QuietButton(
                     text = "إلغاء",
                     onClick = onDismiss,
                     modifier = Modifier.weight(1f),
