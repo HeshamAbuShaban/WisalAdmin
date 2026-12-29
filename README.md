@@ -149,6 +149,35 @@ app/src/main/java/ps/wisal/admin/
 
 لم يُختبر تسجيل الدخول بحساب إشراف حقيقي على الخادم الفعلي لعدم توفر بيانات حساب في مساحة العمل؛ شاشة الدخول في بناء الإنتاج تعرض `wisal.midad.xyz` والخادم الحي يستجيب (`/health`).
 
+
+## اللقطات
+
+اللقطات المنظّمة في `docs/screenshots/` مرقّمة بالترتيب (محاكي API 36 ما لم يُذكر غير ذلك):
+
+| # | الملف | المحتوى |
+|---|---|---|
+| 01 | [`01-login.png`](docs/screenshots/01-login.png) | شاشة الدخول |
+| 02 | [`02-review.png`](docs/screenshots/02-review.png) | طابور المراجعة |
+| 03 | [`03-place-detail.png`](docs/screenshots/03-place-detail.png) | تفاصيل مكان |
+| 04 | [`04-approve-sheet.png`](docs/screenshots/04-approve-sheet.png) | ورقة اعتماد المكان |
+| 05 | [`05-review-approved.png`](docs/screenshots/05-review-approved.png) | بعد الاعتماد ورسالة النجاح |
+| 06 | [`06-reject-sheet.png`](docs/screenshots/06-reject-sheet.png) | ورقة الرفض |
+| 07 | [`07-reports.png`](docs/screenshots/07-reports.png) | البلاغات — قيد الانتظار |
+| 08 | [`08-report-detail.png`](docs/screenshots/08-report-detail.png) | تفاصيل بلاغ |
+| 09 | [`09-resolve-sheet.png`](docs/screenshots/09-resolve-sheet.png) | ورقة معالجة البلاغ |
+| 10 | [`10-resolved-detail.png`](docs/screenshots/10-resolved-detail.png) | بلاغ معالَج |
+| 11 | [`11-audit.png`](docs/screenshots/11-audit.png) | سجل القرارات |
+| 12 | [`12-account.png`](docs/screenshots/12-account.png) | ورقة الحساب |
+| 13 | [`13-dark-review.png`](docs/screenshots/13-dark-review.png) | طابور المراجعة — داكن |
+| 14 | [`14-dark-reports.png`](docs/screenshots/14-dark-reports.png) | البلاغات — داكن |
+| 15 | [`15-dark-sheet.png`](docs/screenshots/15-dark-sheet.png) | ورقة المعالجة — داكن |
+| 16 | [`16-map.png`](docs/screenshots/16-map.png) | خريطة الاقتراحات المعلّقة |
+| 17 | [`17-map-selected.png`](docs/screenshots/17-map-selected.png) | نقطة مكررة مختارة على الخريطة |
+| 18 | [`18-place-nearby.png`](docs/screenshots/18-place-nearby.png) | تفاصيل مكان مع بطاقة «تكرار محتمل» |
+| 19 | [`19-approve-sheet-light.png`](docs/screenshots/19-approve-sheet-light.png) | ورقة الاعتماد — أزرار بلا حدود (2026-12-29) |
+| 20 | [`20-approve-sheet-dark.png`](docs/screenshots/20-approve-sheet-dark.png) | ورقة الاعتماد — داكن (2026-12-29) |
+| 21 | [`21-place-detail-light.png`](docs/screenshots/21-place-detail-light.png) | تفاصيل المكان — زر «رفض» بلا حدود (2026-12-29) |
+
 ## غير مشمول في هذه النسخة
 
 - إخفاء/استعادة الأماكن مباشرة (`PATCH admin/places/{id}/visibility`) — متاح فقط عبر خيار «إخفاء المحتوى» عند معالجة بلاغ.
