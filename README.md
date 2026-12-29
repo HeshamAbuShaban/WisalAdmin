@@ -67,12 +67,15 @@ WISAL_ADMIN_RELEASE_KEY_PASSWORD=...
 
 ## التكامل المستمر (CI)
 
-المستودع: `https://github.com/HeshamAbuShaban/WisalAdmin`. سير العمل في `.github/workflows/android.yml` يعمل على GitHub Actions:
+المستودع: `https://github.com/HeshamAbuShaban/WisalAdmin`. أحدث APK جاهز للتنزيل من الإصدار: <https://github.com/HeshamAbuShaban/WisalAdmin/releases/tag/v0.2.0> (أربعة ملفات APK و`SHA256SUMS.txt`، بلا حاجة لحساب GitHub).
+
+سير العمل في `.github/workflows/android.yml` يعمل على GitHub Actions:
 
 - عند الدفع إلى `main` أو أي فرع `feat/**` / `fix/**`، وعند طلب الدمج إلى `main`، ويدوياً.
 - يثبّت JDK 17 وAndroid SDK (platform 36)، ثم يشغّل `./gradlew testDebugUnitTest assembleDebug`.
 - يرفع خطأ اختبار الوحدة كأثر (artifact) عند الفشل، ويرفع ملفات APK الأربعة دائماً (تبقى 14 يوماً).
 - على `main` ووسوم `v*` يحسب `SHA256SUMS.txt`، وعند وسم `v*` ينشر إصدار GitHub بالملفات الأربعة والملف المجمّع.
+- آثار CI (artifacts) تبقى 14 يوماً وتحتاج تسجيل دخول GitHub؛ للتنزيل الدائم والعام استخدم صفحة الإصدارات (وسم `v*`). الإصدار الحالي: `v0.2.0`.
 - يلغي أي تشغيل سابق لنفس الفرع/الوسم عند تشغيل جديد.
 
 ## واجهة البرمجة المستخدمة
